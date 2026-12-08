@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} &mdash; TrustVault{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <span class="badge badge-danger">HTTP {{ code }}</span>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="{{ url_for('docs.dashboard') if current_user else url_for('auth.login_page') }}">Return Home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

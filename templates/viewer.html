@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Viewing {{ doc.original_filename }} &mdash; TrustVault{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('docs.document_detail', doc_id=doc.id) }}">&larr; Back to Document Details</a>
+    <h1>{{ doc.original_filename }}</h1>
+    <p class="muted">
+      Inline Viewer &bull;
+      {% if decision.can_download %}
+        <span class="badge badge-download">View &amp; Download Permitted</span>
+      {% else %}
+        <span class="badge badge-view">View-Only Mode (Download Disabled on Server)</span>
+      {% endif %}
+    </p>
+  </div>
+  <div>
+    {% if decision.can_download %}
+      <a class="btn btn-primary" href="{{ url_for('docs.download_document', doc_id=doc.id) }}">Download File</a>
+    {% else %}
+      <span class="btn btn-disabled" aria-disabled="true">Download Disabled</span>
+    {% endif %}
+  </div>
+</div>
+
+<section class="card viewer-card">
+  {% if preview_mode == 'text' %}
+    <pre class="viewer-pre">{{ text_content }}</pre>
+  {% else %}
+    <div class="empty-state">
+      <p>Inline preview is not available for binary format <code>{{ doc.content_type }}</code> ({{ doc.size_bytes }} bytes).</p>
+      {% if not decision.can_download %}
+        <p class="muted">Your permission level is <strong>view</strong>; downloading this file is blocked by the server.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

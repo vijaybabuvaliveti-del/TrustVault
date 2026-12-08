@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: trustvault
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: TRUSTVAULT_SECRET_KEY
+        generateValue: true
+      - key: TRUSTVAULT_COOKIE_SECURE
+        value: "true"
+      - key: TRUSTVAULT_DB_PATH
+        value: /tmp/trustvault_data/trustvault.db
+      - key: TRUSTVAULT_STORAGE_DIR
+        value: /tmp/trustvault_data/storage

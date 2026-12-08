@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sign In &mdash; TrustVault{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <div class="card-header">
+      <h1>Sign in to TrustVault</h1>
+      <p class="muted">Access your confidential documents with server-verified sessions.</p>
+    </div>
+    <form method="post" action="{{ url_for('auth.login_submit') }}" class="stack-form">
+      <input type="hidden" name="next" value="{{ next_url or '' }}">
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email" placeholder="you@company.com">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+      </label>
+      <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+    </form>
+    <p class="auth-switch muted">
+      Need an account? <a href="{{ url_for('auth.signup_page') }}">Create one</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

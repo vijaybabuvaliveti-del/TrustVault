@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Audit Trail &mdash; TrustVault{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Append-Only Audit Trail</h1>
+    <p class="muted">Every security-relevant action is recorded in a SHA-256 hash chain and protected by database triggers against edits or deletes.</p>
+  </div>
+  <div>
+    {% if chain_status.valid %}
+      <span class="badge badge-success" id="chain-status-badge">Chain Integrity Verified ({{ chain_status.verified_entries }} entries)</span>
+    {% else %}
+      <span class="badge badge-danger" id="chain-status-badge">Chain Tampering Detected at #{{ chain_status.broken_seq }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" action="{{ url_for('audit.audit_page') }}" class="filter-form">
+    <label class="field">
+      <span>Document</span>
+      <select name="document_id">
+        <option value="">All visible documents &amp; account events</option>
+        {% for d in owned_docs %}
+          <option value="{{ d.id }}" {% if doc_filter == d.id %}selected{% endif %}>
+            {{ d.original_filename }}{% if d.deleted_at %} (deleted){% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Action</span>
+      <select name="action">
+        <option value="">All actions</option>
+        {% for act in ['upload', 'share', 'revoke', 'view', 'download', 'delete', 'login', 'login_failed', 'logout', 'signup', 'access_denied'] %}
+          <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="upload-submit-wrap">
+      <button type="submit" class="btn btn-primary">Filter</button>
+    </div>
+    <div class="upload-submit-wrap">
+      <button type="button" class="btn btn-ghost" id="verify-chain-btn">Verify Hash Chain</button>
+    </div>
+  </form>
+  <p id="verify-chain-result" class="muted small"></p>
+</section>
+
+<section class="card">
+  {% if logs %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Seq</th>
+            <th>Timestamp (UTC)</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Document</th>
+            <th>Details / Target</th>
+            <th>Entry Hash</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in logs %}
+            <tr>
+              <td class="mono">#{{ entry.seq }}</td>
+              <td class="mono small">{{ entry.timestamp }}</td>
+              <td>{{ entry.actor_email }}</td>
+              <td><span class="badge badge-action-{{ entry.action }}">{{ entry.action }}</span></td>
+              <td>
+                {% if entry.document_title %}
+                  <span>{{ entry.document_title }}</span>
+                  <div class="mono muted tiny">{{ entry.document_id }}</div>
+                {% else %}
+                  <span class="muted">&mdash;</span>
+                {% endif %}
+              </td>
+              <td class="small">
+                {% if entry.target_email %}<div>Target: {{ entry.target_email }}</div>{% endif %}
+                {% if entry.permission %}<div>Permission: <code>{{ entry.permission }}</code></div>{% endif %}
+                <div class="mono muted tiny">{{ entry.details }}</div>
+              </td>
+              <td class="mono tiny" title="Prev: {{ entry.prev_hash }} | Entry: {{ entry.entry_hash }}">
+                {{ entry.entry_hash[:18] }}&hellip;
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty-state muted">No audit entries match the current filter.</p>
+  {% endif %}
+</section>
+{% endblock %}

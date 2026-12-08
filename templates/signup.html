@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Create Account &mdash; TrustVault{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <div class="card-header">
+      <h1>Create your TrustVault account</h1>
+      <p class="muted">Every uploaded document is private by default until you share it.</p>
+    </div>
+    <form method="post" action="{{ url_for('auth.signup_submit') }}" class="stack-form">
+      <label class="field">
+        <span>Full Name</span>
+        <input type="text" name="full_name" required maxlength="120" autocomplete="name" placeholder="Alice Vance">
+      </label>
+      <label class="field">
+        <span>Work Email</span>
+        <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="alice@company.com">
+      </label>
+      <label class="field">
+        <span>Password <small class="muted">(min 8 characters)</small></span>
+        <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+      </label>
+      <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+    </form>
+    <p class="auth-switch muted">
+      Already have an account? <a href="{{ url_for('auth.login_page') }}">Sign in</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

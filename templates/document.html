@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.original_filename }} &mdash; TrustVault{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('docs.dashboard') }}">&larr; Back to My Documents</a>
+    <h1>{{ doc.original_filename }}</h1>
+    <p class="muted">
+      Owner: <strong>{{ doc.owner_email }}</strong> &bull;
+      Your access:
+      {% if decision.role_for_doc == 'owner' %}
+        <span class="badge badge-owner">Owner</span>
+      {% elif decision.role_for_doc == 'admin' %}
+        <span class="badge badge-admin">Admin</span>
+      {% elif decision.role_for_doc == 'download' %}
+        <span class="badge badge-download">View &amp; Download</span>
+      {% else %}
+        <span class="badge badge-view">View Only</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="actions-cell">
+    <a class="btn btn-primary" href="{{ url_for('docs.view_document', doc_id=doc.id) }}">Open Inline Viewer</a>
+    {% if decision.can_download %}
+      <a class="btn btn-ghost" href="{{ url_for('docs.download_document', doc_id=doc.id) }}">Download File</a>
+    {% endif %}
+    {% if decision.can_manage %}
+      <form method="post" action="{{ url_for('docs.delete_document_submit', doc_id=doc.id) }}" class="inline-form" data-confirm="Delete this document and immediately terminate all shares?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-danger">Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<section class="card meta-grid">
+  <div>
+    <div class="meta-label">Document ID</div>
+    <div class="mono small">{{ doc.id }}</div>
+  </div>
+  <div>
+    <div class="meta-label">Size</div>
+    <div>{{ doc.size_bytes }} bytes</div>
+  </div>
+  <div>
+    <div class="meta-label">Content Type</div>
+    <div class="mono small">{{ doc.content_type }}</div>
+  </div>
+  <div>
+    <div class="meta-label">SHA-256 Digest</div>
+    <div class="mono small wrap-break">{{ doc.sha256 }}</div>
+  </div>
+</section>
+
+{% if decision.can_manage %}
+<section class="card">
+  <h2>Share with Colleague</h2>
+  <form method="post" action="{{ url_for('docs.share_document_submit', doc_id=doc.id) }}" class="share-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">
+      <span>Colleague Email</span>
+      <input type="email" name="email" required placeholder="colleague@company.com">
+    </label>
+    <label class="field">
+      <span>Permission Level</span>
+      <select name="permission" required>
+        <option value="view">View Only (cannot download)</option>
+        <option value="download">View &amp; Download</option>
+      </select>
+    </label>
+    <div class="upload-submit-wrap">
+      <button type="submit" class="btn btn-primary">Grant Access</button>
+    </div>
+  </form>
+
+  <h3 class="subhead">Active Shares ({{ shares|length }})</h3>
+  {% if shares %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Recipient</th>
+            <th>Permission</th>
+            <th>Granted (UTC)</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in shares %}
+            <tr>
+              <td>{{ s.recipient_email }} <span class="muted small">({{ s.recipient_name }})</span></td>
+              <td>
+                {% if s.permission == 'download' %}
+                  <span class="badge badge-download">download</span>
+                {% else %}
+                  <span class="badge badge-view">view</span>
+                {% endif %}
+              </td>
+              <td class="mono small">{{ s.granted_at }}</td>
+              <td>
+                <form method="post" action="{{ url_for('docs.revoke_document_submit', doc_id=doc.id) }}" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="user_id" value="{{ s.user_id }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Revoke Immediately</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No active shares. This document is currently private.</p>
+  {% endif %}
+
+  {% if revoked_shares %}
+    <h3 class="subhead">Revoked History</h3>
+    <ul class="revoked-list muted small">
+      {% for rs in revoked_shares %}
+        <li>{{ rs.recipient_email }} (was <code>{{ rs.permission }}</code>) &mdash; revoked at <span class="mono">{{ rs.revoked_at }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <h2>Document Audit Trail</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('audit.audit_page', document_id=doc.id) }}">Open Full Log</a>
+  </div>
+  {% if doc_audit %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Seq</th>
+            <th>Timestamp (UTC)</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Target / Permission</th>
+            <th>Entry Hash</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in doc_audit %}
+            <tr>
+              <td class="mono">#{{ entry.seq }}</td>
+              <td class="mono small">{{ entry.timestamp }}</td>
+              <td>{{ entry.actor_email }}</td>
+              <td><span class="badge badge-action-{{ entry.action }}">{{ entry.action }}</span></td>
+              <td class="small">
+                {% if entry.target_email %}{{ entry.target_email }}{% endif %}
+                {% if entry.permission %}<span class="muted">({{ entry.permission }})</span>{% endif %}
+              </td>
+              <td class="mono small" title="{{ entry.entry_hash }}">{{ entry.entry_hash[:16] }}&hellip;</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No audit entries yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
